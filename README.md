@@ -1,1 +1,17 @@
 # one-page-games
+
+Open [`index.html`](./index.html) to browse the games. Each game is self-contained in its own folder and works offline.
+
+Tile Transform has 200 fixed, deterministic levels covering shifts, mirrors, gravity, color changes, and combined transformations. The example and puzzle grids change size independently on every level.
+
+Transformation combinations unlock after level 10 (up to two at once) and level 30 (up to three at once).
+
+Starting at level 70, each colored tile can have its own transformation. These tiles do not overlap before level 90. From level 90, they may overlap and mix colors: red plus blue makes purple, blue plus yellow makes green, and red plus yellow makes orange. All mixed colors are available in the palette.
+
+## Testing
+
+Run the Tile Transform tests with Node.js:
+
+```sh
+node --test games/tile-transform/game.test.cjs
+```
