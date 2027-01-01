@@ -9,6 +9,31 @@ const pieceCount = grid => tileCount(grid) / 4;
 const sizeOf = grid => [grid.length, grid[0].length];
 const sameSize = (first, second) => first[0] === second[0] && first[1] === second[1];
 
+test("saved progress is validated and the level chooser contains completed levels plus the next playable one", () => {
+  assert.deepEqual(game.parseProgress(null), {
+    lastVisitedLevel: 1,
+    completedLevels: [],
+    warning: ""
+  });
+  assert.deepEqual(game.parseProgress(JSON.stringify({
+    lastVisitedLevel: 4,
+    completedLevels: [1, 2, 2, 3]
+  })), {
+    lastVisitedLevel: 4,
+    completedLevels: [1, 2, 3],
+    warning: ""
+  });
+  assert.equal(game.parseProgress("{").lastVisitedLevel, 1);
+  assert.ok(game.parseProgress("{").warning);
+  assert.ok(game.parseProgress(JSON.stringify({ lastVisitedLevel: 201, completedLevels: [] })).warning);
+  assert.deepEqual(game.getAvailableLevels([]), [1]);
+  assert.deepEqual(game.getAvailableLevels([1, 2]), [1, 2, 3]);
+  assert.deepEqual(game.getAvailableLevels([1, 3]), [1, 2, 3]);
+  assert.deepEqual(game.getAvailableLevels(Array.from({ length: 200 }, (_, index) => index + 1)),
+    Array.from({ length: 200 }, (_, index) => index + 1));
+  assert.throws(() => game.getAvailableLevels([0]), /valid level numbers/);
+});
+
 test("the 200-level set is fixed, increasingly complex, and has distinct matrix sizes", () => {
   assert.equal(game.LEVELS.length, 200);
   assert.ok(game.LEVELS.every((level, index) => level.number === index + 1));

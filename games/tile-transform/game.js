@@ -34,6 +34,7 @@
   const LEVEL_COUNT = 200;
   const PER_TILE_LEVEL = 70;
   const OVERLAP_LEVEL = 90;
+  const PROGRESS_STORAGE_KEY = "tile-transform-progress-v1";
   const SIZE_BANDS = [
     [[2, 2], [3, 3], [4, 4], [5, 5], [6, 6], [7, 7], [5, 7], [7, 5]],
     [[3, 4], [4, 4], [4, 5], [5, 5], [5, 7], [6, 6], [7, 7], [7, 5]],
@@ -60,6 +61,65 @@
     { type: "shift", dx: 0, dy: -1 },
     { type: "recolor" }
   ];
+
+  function parseProgress(serialized) {
+    const emptyProgress = { lastVisitedLevel: 1, completedLevels: [], warning: "" };
+    if (serialized === null) return emptyProgress;
+
+    let progress;
+    try {
+      progress = JSON.parse(serialized);
+    } catch (error) {
+      if (error instanceof SyntaxError) {
+        return { ...emptyProgress, warning: "Saved progress could not be read." };
+      }
+      throw error;
+    }
+
+    const validLevel = level => Number.isInteger(level) && level >= 1 && level <= LEVEL_COUNT;
+    if (!progress || !validLevel(progress.lastVisitedLevel)
+      || !Array.isArray(progress.completedLevels) || !progress.completedLevels.every(validLevel)) {
+      return { ...emptyProgress, warning: "Saved progress was invalid." };
+    }
+    return {
+      lastVisitedLevel: progress.lastVisitedLevel,
+      completedLevels: [...new Set(progress.completedLevels)],
+      warning: ""
+    };
+  }
+
+  function getAvailableLevels(completedLevels) {
+    if (!Array.isArray(completedLevels)
+      || completedLevels.some(level => !Number.isInteger(level) || level < 1 || level > LEVEL_COUNT)) {
+      throw new Error("Completed levels must be valid level numbers");
+    }
+
+    const completed = new Set(completedLevels);
+    const available = new Set(completed);
+    let nextPlayable = 1;
+    while (completed.has(nextPlayable) && nextPlayable <= LEVEL_COUNT) nextPlayable += 1;
+    if (nextPlayable <= LEVEL_COUNT) available.add(nextPlayable);
+    return [...available].sort((first, second) => first - second);
+  }
+
+  function isStorageError(error) {
+    return error && (error.name === "SecurityError" || error.name === "QuotaExceededError");
+  }
+
+  function readProgress() {
+    try {
+      return parseProgress(window.localStorage.getItem(PROGRESS_STORAGE_KEY));
+    } catch (error) {
+      if (isStorageError(error)) {
+        return {
+          lastVisitedLevel: 1,
+          completedLevels: [],
+          warning: "Progress storage unavailable."
+        };
+      }
+      throw error;
+    }
+  }
 
   function emptyGrid(rows = DEFAULT_SIZE, columns = rows) {
     return Array.from({ length: rows }, () => Array(columns).fill(null));
@@ -247,13 +307,6 @@
 
   function describeRule(rule) {
     return (Array.isArray(rule) ? rule : [rule]).map(describeSingleRule).join(", then ");
-  }
-
-  function describeLevel(level) {
-    if (level.mode !== "perTile") return describeRule(level.rule);
-    return level.allowOverlap
-      ? "Each tile changed separately; overlapping colors mixed."
-      : "Each tile changed separately.";
   }
 
   function sameSize(first, second) {
@@ -562,18 +615,18 @@
     const answerElement = document.getElementById("answerGrid");
     const message = document.getElementById("message");
     const palette = document.getElementById("colorPicker");
-    const completed = new Set();
+    const savedProgress = readProgress();
+    const completed = new Set(savedProgress.completedLevels.map(level => level - 1));
+    const availableAtStart = getAvailableLevels(savedProgress.completedLevels);
+    const nextPlayable = availableAtStart.find(level => !savedProgress.completedLevels.includes(level));
+    let progressNotice = savedProgress.warning;
+    let levelIndex = (availableAtStart.includes(savedProgress.lastVisitedLevel)
+      ? savedProgress.lastVisitedLevel
+      : nextPlayable || availableAtStart[availableAtStart.length - 1] || 1) - 1;
     const matrixSpaces = Array.from(document.querySelectorAll(".matrix-space"));
-    let levelIndex = 0;
     let selectedColor = "red";
     let answerGrid = emptyGrid();
-
-    LEVELS.forEach((level, index) => {
-      const option = document.createElement("option");
-      option.value = String(index);
-      option.textContent = String(index + 1);
-      levelSelect.append(option);
-    });
+    let autoAdvanceTimer = null;
 
     Object.entries(COLORS).forEach(([color, hex]) => {
       const swatch = document.createElement("button");
@@ -602,6 +655,65 @@
       message.dataset.kind = kind;
     }
 
+    function clearAutoAdvance() {
+      if (autoAdvanceTimer !== null) {
+        window.clearTimeout(autoAdvanceTimer);
+        autoAdvanceTimer = null;
+      }
+    }
+
+    function updateLevelOptions() {
+      const completedLevels = [...completed].map(index => index + 1);
+      levelSelect.replaceChildren();
+      getAvailableLevels(completedLevels).forEach(level => {
+        const option = document.createElement("option");
+        option.value = String(level - 1);
+        option.textContent = String(level);
+        levelSelect.append(option);
+      });
+      levelSelect.value = String(levelIndex);
+    }
+
+    function updateNavigation() {
+      const completedLevels = [...completed].map(index => index + 1);
+      const availableLevels = getAvailableLevels(completedLevels);
+      document.getElementById("previousButton").disabled = !availableLevels.includes(levelIndex);
+      document.getElementById("nextButton").disabled = !availableLevels.includes(levelIndex + 2);
+    }
+
+    function advanceToNextLevel() {
+      clearAutoAdvance();
+      const availableLevels = getAvailableLevels([...completed].map(index => index + 1));
+      if (availableLevels.includes(levelIndex + 2)) {
+        levelIndex += 1;
+        renderLevel();
+      }
+    }
+
+    function scheduleAutoAdvance() {
+      clearAutoAdvance();
+      autoAdvanceTimer = window.setTimeout(advanceToNextLevel, 2000);
+    }
+
+    function persistProgress() {
+      const progress = {
+        lastVisitedLevel: levelIndex + 1,
+        completedLevels: [...completed].map(index => index + 1).sort((first, second) => first - second)
+      };
+      try {
+        window.localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(progress));
+      } catch (error) {
+        if (!isStorageError(error)) throw error;
+        progressNotice = "Progress not saved.";
+        setMessage(progressNotice, "warning");
+        return;
+      }
+      if (progressNotice) {
+        setMessage(progressNotice, "warning");
+        progressNotice = "";
+      }
+    }
+
     function updateAnswerCell(row, column) {
       const color = answerGrid[row][column];
       const cell = answerElement.querySelector(`[data-row="${row}"][data-column="${column}"]`);
@@ -615,7 +727,7 @@
     function renderLevel() {
       const level = LEVELS[levelIndex];
       answerGrid = emptyGrid(level.puzzleRows, level.puzzleColumns);
-      levelSelect.value = String(levelIndex);
+      updateLevelOptions();
       document.getElementById("levelCount").textContent = `Level ${level.number} of ${LEVELS.length}`;
       document.getElementById("progressBar").style.width = `${(level.number / LEVELS.length) * 100}%`;
       document.getElementById("lessonText").textContent = level.number >= OVERLAP_LEVEL
@@ -628,11 +740,11 @@
       paintBoard(document.getElementById("puzzleBefore"), level.puzzle, false, document.getElementById("puzzleBeforeLabel"));
       paintBoard(answerElement, answerGrid, true, document.getElementById("answerLabel"));
       resizeMatrices();
-      document.getElementById("previousButton").disabled = levelIndex === 0;
-      document.getElementById("nextButton").disabled = levelIndex === LEVELS.length - 1;
+      updateNavigation();
       setMessage(completed.has(levelIndex)
-        ? `Solved! ${describeLevel(level)}`
-        : "Choose a color, then tap squares in your answer grid.");
+        ? "Level complete."
+        : "Fill the answer; check to unlock Next.");
+      persistProgress();
     }
 
     palette.addEventListener("click", event => {
@@ -647,6 +759,7 @@
     answerElement.addEventListener("click", event => {
       const cell = event.target.closest("[data-row]");
       if (!cell) return;
+      clearAutoAdvance();
       const row = Number(cell.dataset.row);
       const column = Number(cell.dataset.column);
       answerGrid[row][column] = answerGrid[row][column] === selectedColor ? null : selectedColor;
@@ -656,22 +769,23 @@
     });
 
     levelSelect.addEventListener("change", () => {
+      clearAutoAdvance();
       levelIndex = Number(levelSelect.value);
       renderLevel();
     });
     document.getElementById("previousButton").addEventListener("click", () => {
-      if (levelIndex > 0) {
+      clearAutoAdvance();
+      const availableLevels = getAvailableLevels([...completed].map(index => index + 1));
+      if (availableLevels.includes(levelIndex)) {
         levelIndex -= 1;
         renderLevel();
       }
     });
     document.getElementById("nextButton").addEventListener("click", () => {
-      if (levelIndex < LEVELS.length - 1) {
-        levelIndex += 1;
-        renderLevel();
-      }
+      advanceToNextLevel();
     });
     document.getElementById("resetButton").addEventListener("click", () => {
+      clearAutoAdvance();
       const level = LEVELS[levelIndex];
       answerGrid = emptyGrid(level.puzzleRows, level.puzzleColumns);
       paintBoard(answerElement, answerGrid, true, document.getElementById("answerLabel"));
@@ -682,13 +796,17 @@
       const level = LEVELS[levelIndex];
       if (isCorrect(answerGrid, level.answer)) {
         completed.add(levelIndex);
+        updateLevelOptions();
+        updateNavigation();
         if (levelIndex === LEVELS.length - 1) {
-          setMessage(`You solved all ${LEVELS.length} levels! ${describeLevel(level)}`, "success");
+          setMessage(`You solved all ${LEVELS.length} levels!`, "success");
         } else {
-          setMessage(`That's it! ${describeLevel(level)} Try the next level!`, "success");
+          setMessage("Correct! Next in 2 seconds, or tap Next.", "success");
         }
+        persistProgress();
+        if (levelIndex < LEVELS.length - 1) scheduleAutoAdvance();
       } else {
-        setMessage("Not quite. Compare the example and check each color and square.", "error");
+        setMessage("Not quite. Check positions and colors.", "error");
       }
     });
 
@@ -700,6 +818,8 @@
     LEVEL_COUNT,
     COLORS,
     COLOR_COMPONENTS,
+    parseProgress,
+    getAvailableLevels,
     SHAPES,
     LEVELS,
     buildGrid,
@@ -708,7 +828,6 @@
     mixColors,
     isCorrect,
     describeRule,
-    describeLevel,
     start
   };
 }));

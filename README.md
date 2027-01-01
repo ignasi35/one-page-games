@@ -8,6 +8,10 @@ Transformation combinations unlock after level 10 (up to two at once) and level 
 
 Starting at level 70, each colored tile can have its own transformation. These tiles do not overlap before level 90. From level 90, they may overlap and mix colors: red plus blue makes purple, blue plus yellow makes green, and red plus yellow makes orange. All mixed colors are available in the palette.
 
+The game stores the last visited level and completed levels in local storage. The level chooser shows completed levels plus the next playable level.
+
+Correct and incorrect answers use concise green or red feedback in the bottom status line. A correct answer advances after two seconds, or immediately when Next is clicked.
+
 ## Testing
 
 Run the Tile Transform tests with Node.js:
