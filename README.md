@@ -14,8 +14,11 @@ Correct and incorrect answers use bold, color-coded feedback with an emoji in a 
 
 ## Testing
 
-Run the Tile Transform tests with Node.js:
+Run the game tests with Node.js:
 
 ```sh
 node --test games/tile-transform/game.test.cjs
+node --test games/sudoku/game.test.cjs
 ```
+
+Sudoku generates unique puzzles offline with easy, medium, or hard clue targets. Choose a difficulty and generate a board to start.

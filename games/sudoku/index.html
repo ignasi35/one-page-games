@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f4fb">
+  <title>Sudoku</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="game.js" defer></script>
+</head>
+<body>
+  <div class="game-shell">
+    <header class="topbar">
+      <a class="home-link" href="../../index.html" aria-label="Back to all games">← <span>Games</span></a>
+      <div class="title-group">
+        <span class="eyebrow">NUMBER PUZZLE</span>
+        <h1>Sudoku</h1>
+      </div>
+      <div class="new-game-controls">
+        <label class="difficulty-picker">
+          <span>Difficulty</span>
+          <select id="difficulty" aria-label="Choose Sudoku difficulty">
+            <option value="easy">Easy</option>
+            <option value="medium">Medium</option>
+            <option value="hard">Hard</option>
+          </select>
+        </label>
+        <button class="button button-primary generate-button" id="generateButton" type="button">Generate</button>
+      </div>
+    </header>
+
+    <main class="game-layout">
+      <section class="board-panel" aria-label="Sudoku puzzle">
+        <div class="board" id="sudokuBoard" role="grid" aria-label="Sudoku board"></div>
+      </section>
+
+      <aside class="play-panel" aria-label="Sudoku controls">
+        <div class="instructions">
+          <h2 id="puzzleTitle">Ready to play?</h2>
+          <p>Fill each row, column, and 3 × 3 square with the numbers 1 through 9. Choose a difficulty, then generate a puzzle.</p>
+        </div>
+
+        <div class="number-pad" id="numberPad" aria-label="Choose a number">
+          <button class="number-button" type="button" data-number="1" aria-label="Enter 1" disabled>1</button>
+          <button class="number-button" type="button" data-number="2" aria-label="Enter 2" disabled>2</button>
+          <button class="number-button" type="button" data-number="3" aria-label="Enter 3" disabled>3</button>
+          <button class="number-button" type="button" data-number="4" aria-label="Enter 4" disabled>4</button>
+          <button class="number-button" type="button" data-number="5" aria-label="Enter 5" disabled>5</button>
+          <button class="number-button" type="button" data-number="6" aria-label="Enter 6" disabled>6</button>
+          <button class="number-button" type="button" data-number="7" aria-label="Enter 7" disabled>7</button>
+          <button class="number-button" type="button" data-number="8" aria-label="Enter 8" disabled>8</button>
+          <button class="number-button" type="button" data-number="9" aria-label="Enter 9" disabled>9</button>
+        </div>
+
+        <button class="button erase-button" id="eraseButton" type="button" disabled>Erase selected</button>
+        <div class="status" id="status" role="status" aria-live="polite">Choose a difficulty and generate a puzzle to begin.</div>
+        <p class="keyboard-hint">Tip: click a square and use the number keys.</p>
+      </aside>
+    </main>
+  </div>
+</body>
+</html>
