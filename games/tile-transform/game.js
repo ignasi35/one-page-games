@@ -35,6 +35,57 @@
   const PER_TILE_LEVEL = 70;
   const OVERLAP_LEVEL = 90;
   const PROGRESS_STORAGE_KEY = "tile-transform-progress-v1";
+  const LANGUAGE_STORAGE_KEY = "one-page-games-language";
+  const TEXT = {
+    ca: {
+      title: "Transforma les fitxes", language: "Idioma", languageAria: "Tria l'idioma de la interfície",
+      languageWarning: "No es pot desar l'idioma en aquest dispositiu.", games: "Jocs", back: "Torna als jocs",
+      eyebrow: "REPTE DE PATRONS", level: "Nivell", chooseLevel: "Tria el nivell", instructions: "Instruccions del repte",
+      levelCount: (level, total) => `Nivell ${level} de ${total}`,
+      lesson: "Observa l'exemple. Descobreix què ha canviat i fes el mateix al repte.",
+      perTile: "Cada fitxa de color pot canviar de manera diferent. Copia els canvis al repte.",
+      overlap: "Les fitxes canvien per separat; si se superposen, barregen colors (vermell + blau = lila, blau + groc = verd, vermell + groc = taronja).",
+      example: "Exemple", look: "Observa bé", puzzle: "El teu repte", same: "Fes el mateix canvi",
+      before: "Abans", after: "Després", answer: "La teva resposta", exampleBefore: "Exemple abans", exampleAfter: "Exemple després", puzzleBefore: "Repte abans",
+      board: (name, rows, columns) => `${name}, ${rows} per ${columns}`,
+      cell: (row, column, color) => `Fila ${row}, columna ${column}, ${color ? `fitxa ${TEXT.ca.colors[color]}` : "buida"}`,
+      colors: { red: "vermella", yellow: "groga", blue: "blava", orange: "taronja", green: "verda", purple: "lila", brown: "marró" },
+      colorChoice: "Tria un color de fitxa", tileColor: "Color de fitxa",
+      swatch: color => `Color de fitxa ${TEXT.ca.colors[color]}`,
+      previous: "Nivell anterior", next: "Nivell següent", clear: "Esborra", check: "Comprova",
+      complete: "Nivell completat.", fill: "Omple la resposta i comprova-la per desbloquejar el següent.",
+      keepGoing: "Continua o comprova la resposta.", cleared: "Esborrat. Torna a provar el repte.",
+      solvedAll: "🎉 Has resolt els 200 nivells!", correct: "✅ Correcte! Següent en 2 s o prem Següent.",
+      incorrect: "❌ Encara no. Revisa les posicions i els colors.",
+      "Saved progress could not be read.": "No s'ha pogut llegir el progrés desat.",
+      "Saved progress was invalid.": "El progrés desat no és vàlid.",
+      "Progress storage unavailable.": "El progrés desat no està disponible.",
+      "Progress not saved.": "No s'ha desat el progrés."
+    },
+    en: {
+      title: "Tile Transform", language: "Language", languageAria: "Choose interface language",
+      languageWarning: "Language cannot be saved on this device.", games: "Games", back: "Back to all games",
+      eyebrow: "PATTERN PUZZLE", level: "Level", chooseLevel: "Choose level", instructions: "Puzzle instructions",
+      levelCount: (level, total) => `Level ${level} of ${total}`,
+      lesson: "Study the example. Work out what changed, then do the same to the puzzle.",
+      perTile: "Each colored tile can change in a different way. Copy those changes onto the puzzle.",
+      overlap: "Tiles change separately; overlaps mix colors (red + blue = purple, blue + yellow = green, red + yellow = orange).",
+      example: "Example", look: "Look closely", puzzle: "Your puzzle", same: "Use the same change",
+      before: "Before", after: "After", answer: "Your answer", exampleBefore: "Example before", exampleAfter: "Example after", puzzleBefore: "Puzzle before",
+      board: (name, rows, columns) => `${name}, ${rows} by ${columns}`,
+      cell: (row, column, color) => `Row ${row}, column ${column}, ${color ? `${color} tile` : "empty"}`,
+      colors: {}, colorChoice: "Choose a tile color", tileColor: "Tile color", swatch: color => `${color} tile color`,
+      previous: "Previous level", next: "Next level", clear: "Clear", check: "Check",
+      complete: "Level complete.", fill: "Fill the answer; check to unlock Next.",
+      keepGoing: "Keep going, or check your answer.", cleared: "Cleared. Try the puzzle again.",
+      solvedAll: "🎉 You solved all 200 levels!", correct: "✅ Correct! Next in 2s or tap Next.",
+      incorrect: "❌ Not quite. Check positions and colors.",
+      "Saved progress could not be read.": "Saved progress could not be read.",
+      "Saved progress was invalid.": "Saved progress was invalid.",
+      "Progress storage unavailable.": "Progress storage unavailable.",
+      "Progress not saved.": "Progress not saved."
+    }
+  };
   const SIZE_BANDS = [
     [[2, 2], [3, 3], [4, 4], [5, 5], [6, 6], [7, 7], [5, 7], [7, 5]],
     [[3, 4], [4, 4], [4, 5], [5, 5], [5, 7], [6, 6], [7, 7], [7, 5]],
@@ -552,11 +603,7 @@
     return sameGrid(answer, expected);
   }
 
-  function cellLabel(color) {
-    return color ? `${color} tile` : "empty";
-  }
-
-  function paintBoard(element, grid, interactive, heading) {
+  function paintBoard(element, grid, interactive, heading, text, boardName, boardLabel) {
     const rows = grid.length;
     const columns = grid[0].length;
     element.replaceChildren();
@@ -565,8 +612,8 @@
     element.style.setProperty("--row-count", rows);
     element.style.setProperty("--column-count", columns);
     element.setAttribute("role", "grid");
-    element.setAttribute("aria-label", `${element.dataset.boardName}, ${rows} by ${columns}`);
-    heading.textContent = `${element.dataset.boardLabel} (${rows} x ${columns})`;
+    element.setAttribute("aria-label", text.board(boardName, rows, columns));
+    heading.textContent = `${boardLabel} (${rows} x ${columns})`;
     grid.forEach((row, rowIndex) => row.forEach((color, columnIndex) => {
       const cell = document.createElement(interactive ? "button" : "div");
       if (interactive) {
@@ -575,12 +622,12 @@
         cell.dataset.row = String(rowIndex);
         cell.dataset.column = String(columnIndex);
         cell.setAttribute("role", "gridcell");
-        cell.setAttribute("aria-label", `Row ${rowIndex + 1}, column ${columnIndex + 1}, ${cellLabel(color)}`);
+        cell.setAttribute("aria-label", text.cell(rowIndex + 1, columnIndex + 1, color));
         cell.setAttribute("aria-pressed", String(Boolean(color)));
       } else {
         cell.className = `cell${color ? " filled" : ""}`;
         cell.setAttribute("role", "gridcell");
-        cell.setAttribute("aria-label", `Row ${rowIndex + 1}, column ${columnIndex + 1}, ${cellLabel(color)}`);
+        cell.setAttribute("aria-label", text.cell(rowIndex + 1, columnIndex + 1, color));
       }
       if (color) cell.style.setProperty("--tile-color", COLORS[color]);
       element.append(cell);
@@ -615,6 +662,23 @@
     const answerElement = document.getElementById("answerGrid");
     const message = document.getElementById("message");
     const palette = document.getElementById("colorPicker");
+    const languageElement = document.getElementById("language");
+    const languageNotice = document.getElementById("languageNotice");
+    let languageWarning = false;
+    try {
+      const saved = window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
+      let legacy = null;
+      if (saved === null) {
+        try { legacy = JSON.parse(window.localStorage.getItem("sudoku-settings-v1")); }
+        catch (error) { if (!(error instanceof SyntaxError)) throw error; }
+      }
+      languageElement.value = Object.hasOwn(TEXT, saved) ? saved : legacy && legacy.language === "en" ? "en" : "ca";
+    } catch (error) {
+      if (!isStorageError(error)) throw error;
+      languageWarning = true;
+    }
+    let text = TEXT[languageElement.value];
+    let lastMessage = { key: "fill", kind: "" };
     const savedProgress = readProgress();
     const completed = new Set(savedProgress.completedLevels.map(level => level - 1));
     const availableAtStart = getAvailableLevels(savedProgress.completedLevels);
@@ -633,7 +697,7 @@
       swatch.type = "button";
       swatch.className = "swatch";
       swatch.dataset.color = color;
-      swatch.setAttribute("aria-label", `${color} tile color`);
+      swatch.setAttribute("aria-label", text.swatch(color));
       swatch.setAttribute("aria-pressed", String(color === selectedColor));
       const swatchColor = document.createElement("span");
       swatchColor.className = "swatch-color";
@@ -650,9 +714,53 @@
       window.addEventListener("resize", resizeMatrices);
     }
 
-    function setMessage(text, kind = "") {
-      message.textContent = text;
+    function setMessage(key, kind = "") {
+      lastMessage = { key, kind };
+      message.textContent = text[key];
       message.dataset.kind = kind;
+    }
+
+    function paintBoards() {
+      const level = LEVELS[levelIndex];
+      paintBoard(document.getElementById("exampleBefore"), level.source, false, document.getElementById("exampleBeforeLabel"), text, text.exampleBefore, text.before);
+      paintBoard(document.getElementById("exampleAfter"), level.example, false, document.getElementById("exampleAfterLabel"), text, text.exampleAfter, text.after);
+      paintBoard(document.getElementById("puzzleBefore"), level.puzzle, false, document.getElementById("puzzleBeforeLabel"), text, text.puzzleBefore, text.before);
+      paintBoard(answerElement, answerGrid, true, document.getElementById("answerLabel"), text, text.answer, text.answer);
+      resizeMatrices();
+    }
+
+    function applyLanguage() {
+      text = TEXT[languageElement.value];
+      document.documentElement.lang = languageElement.value;
+      document.title = text.title;
+      document.getElementById("languageLabel").textContent = text.language;
+      languageElement.setAttribute("aria-label", text.languageAria);
+      languageNotice.textContent = text.languageWarning;
+      languageNotice.hidden = !languageWarning;
+      document.querySelector(".home-link").setAttribute("aria-label", text.back);
+      document.querySelector(".home-link span").textContent = text.games;
+      document.querySelector(".eyebrow").textContent = text.eyebrow;
+      document.querySelector("h1").textContent = text.title;
+      document.querySelector(".level-picker span").textContent = text.level;
+      levelSelect.setAttribute("aria-label", text.chooseLevel);
+      document.querySelector(".lesson-bar").setAttribute("aria-label", text.instructions);
+      document.getElementById("exampleHeading").textContent = text.example;
+      document.querySelector(".example-panel .panel-heading span").textContent = text.look;
+      document.getElementById("puzzleHeading").textContent = text.puzzle;
+      document.querySelector(".puzzle-panel .panel-heading span").textContent = text.same;
+      document.querySelector(".palette").setAttribute("aria-label", text.colorChoice);
+      document.querySelector(".toolbar-label").textContent = text.tileColor;
+      palette.querySelectorAll(".swatch").forEach(swatch => swatch.setAttribute("aria-label", text.swatch(swatch.dataset.color)));
+      document.getElementById("previousButton").setAttribute("aria-label", text.previous);
+      document.getElementById("nextButton").setAttribute("aria-label", text.next);
+      document.getElementById("resetButton").textContent = text.clear;
+      document.getElementById("checkButton").textContent = text.check;
+      const level = LEVELS[levelIndex];
+      document.getElementById("levelCount").textContent = text.levelCount(level.number, LEVELS.length);
+      document.getElementById("lessonText").textContent = level.number >= OVERLAP_LEVEL ? text.overlap
+        : level.number >= PER_TILE_LEVEL ? text.perTile : text.lesson;
+      paintBoards();
+      setMessage(lastMessage.key, lastMessage.kind);
     }
 
     function clearAutoAdvance() {
@@ -720,7 +828,7 @@
       cell.classList.toggle("filled", Boolean(color));
       if (color) cell.style.setProperty("--tile-color", COLORS[color]);
       else cell.style.removeProperty("--tile-color");
-      cell.setAttribute("aria-label", `Row ${row + 1}, column ${column + 1}, ${cellLabel(color)}`);
+      cell.setAttribute("aria-label", text.cell(row + 1, column + 1, color));
       cell.setAttribute("aria-pressed", String(Boolean(color)));
     }
 
@@ -728,22 +836,12 @@
       const level = LEVELS[levelIndex];
       answerGrid = emptyGrid(level.puzzleRows, level.puzzleColumns);
       updateLevelOptions();
-      document.getElementById("levelCount").textContent = `Level ${level.number} of ${LEVELS.length}`;
       document.getElementById("progressBar").style.width = `${(level.number / LEVELS.length) * 100}%`;
-      document.getElementById("lessonText").textContent = level.number >= OVERLAP_LEVEL
-        ? "Tiles change separately; overlaps mix colors (red + blue = purple, blue + yellow = green, red + yellow = orange)."
-        : level.number >= PER_TILE_LEVEL
-          ? "Each colored tile can change in a different way. Copy those changes onto the puzzle."
-          : "Study the example. Work out what changed, then do the same to the puzzle.";
-      paintBoard(document.getElementById("exampleBefore"), level.source, false, document.getElementById("exampleBeforeLabel"));
-      paintBoard(document.getElementById("exampleAfter"), level.example, false, document.getElementById("exampleAfterLabel"));
-      paintBoard(document.getElementById("puzzleBefore"), level.puzzle, false, document.getElementById("puzzleBeforeLabel"));
-      paintBoard(answerElement, answerGrid, true, document.getElementById("answerLabel"));
-      resizeMatrices();
+      applyLanguage();
       updateNavigation();
       setMessage(completed.has(levelIndex)
-        ? "Level complete."
-        : "Fill the answer; check to unlock Next.");
+        ? "complete"
+        : "fill");
       persistProgress();
     }
 
@@ -765,7 +863,7 @@
       answerGrid[row][column] = answerGrid[row][column] === selectedColor ? null : selectedColor;
       updateAnswerCell(row, column);
       message.dataset.kind = "";
-      setMessage("Keep going, or check your answer.");
+      setMessage("keepGoing");
     });
 
     levelSelect.addEventListener("change", () => {
@@ -788,9 +886,9 @@
       clearAutoAdvance();
       const level = LEVELS[levelIndex];
       answerGrid = emptyGrid(level.puzzleRows, level.puzzleColumns);
-      paintBoard(answerElement, answerGrid, true, document.getElementById("answerLabel"));
+      paintBoard(answerElement, answerGrid, true, document.getElementById("answerLabel"), text, text.answer, text.answer);
       resizeMatrices();
-      setMessage("Cleared. Try the puzzle again.");
+      setMessage("cleared");
     });
     document.getElementById("checkButton").addEventListener("click", () => {
       const level = LEVELS[levelIndex];
@@ -799,17 +897,27 @@
         updateLevelOptions();
         updateNavigation();
         if (levelIndex === LEVELS.length - 1) {
-          setMessage(`🎉 You solved all ${LEVELS.length} levels!`, "success");
+          setMessage("solvedAll", "success");
         } else {
-          setMessage("✅ Correct! Next in 2s or tap Next.", "success");
+          setMessage("correct", "success");
         }
         persistProgress();
         if (levelIndex < LEVELS.length - 1) scheduleAutoAdvance();
       } else {
-        setMessage("❌ Not quite. Check positions and colors.", "error");
+        setMessage("incorrect", "error");
       }
     });
 
+    languageElement.addEventListener("change", () => {
+      try {
+        window.localStorage.setItem(LANGUAGE_STORAGE_KEY, languageElement.value);
+        languageWarning = false;
+      } catch (error) {
+        if (!isStorageError(error)) throw error;
+        languageWarning = true;
+      }
+      applyLanguage();
+    });
     renderLevel();
   }
 

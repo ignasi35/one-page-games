@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="ca">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -9,6 +9,15 @@
   <script src="game.js" defer></script>
 </head>
 <body>
+  <div class="language-bar">
+    <span id="languageNotice" role="status" hidden></span>
+    <label><span id="languageLabel">Idioma</span>
+      <select id="language" aria-label="Tria l'idioma de la interfície">
+        <option value="ca">Català</option>
+        <option value="en">English</option>
+      </select>
+    </label>
+  </div>
   <div class="game-shell">
     <header class="topbar">
       <a class="home-link" href="../../index.html" aria-label="Back to all games">← <span>Games</span></a>

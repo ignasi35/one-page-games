@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="ca">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -9,11 +9,20 @@
   <script src="game.js" defer></script>
 </head>
 <body>
+  <div class="language-bar">
+    <span id="languageNotice" role="status" hidden></span>
+    <label><span id="languageLabel">Idioma</span>
+      <select id="language" aria-label="Tria l'idioma de la interfície">
+        <option value="ca">Català</option>
+        <option value="en">English</option>
+      </select>
+    </label>
+  </div>
   <div class="setup-shell" id="setupScreen">
     <header class="topbar setup-topbar">
-      <a class="home-link" href="../../index.html" aria-label="Back to all games">← <span>Games</span></a>
+      <a class="home-link" id="setupHomeLink" href="../../index.html" aria-label="Torna als jocs">← <span id="setupHomeLabel">Jocs</span></a>
       <div class="title-group">
-        <span class="eyebrow">NUMBER PUZZLE</span>
+        <span class="eyebrow" id="setupEyebrow">PASSATEMPS DE NÚMEROS</span>
         <h1>Sudoku</h1>
       </div>
     </header>
@@ -21,71 +30,76 @@
     <main class="setup-main">
       <form class="setup-card" id="setupForm">
         <div class="setup-intro">
-          <span class="setup-eyebrow">CHOOSE YOUR GAME</span>
-          <h2>Ready for Sudoku?</h2>
-          <p>Pick a style and difficulty, then generate your puzzle.</p>
+          <span class="setup-eyebrow" id="setupEyebrowText">TRIA EL TEU JOC</span>
+          <h2 id="setupHeading">Preparat per al Sudoku?</h2>
+          <p id="setupIntroText">Tria un estil i una dificultat, i genera el teu trencaclosques.</p>
         </div>
         <label class="setup-field style-field">
-          <span>Game style</span>
-          <select id="gameMode" aria-label="Choose game style">
-            <option value="traditional">Traditional</option>
-            <option value="fast">Sudoku Fast</option>
+          <span id="gameStyleLabel">Estil de joc</span>
+          <select id="gameMode" aria-label="Tria l'estil de joc">
+            <option value="traditional">Tradicional</option>
+            <option value="fast">Sudoku ràpid</option>
           </select>
         </label>
-        <p class="mode-description" id="modeDescription">Traditional play, without visual hints or conflict highlights.</p>
+        <p class="mode-description" id="modeDescription">Mode clàssic, sense pistes visuals ni avisos de conflicte.</p>
         <p class="storage-notice" id="settingsNotice" role="status" hidden></p>
         <label class="setup-field difficulty-field">
-          <span>Difficulty</span>
-          <select id="difficulty" aria-label="Choose Sudoku difficulty">
-            <option value="easy">Easy</option>
-            <option value="medium">Medium</option>
-            <option value="hard">Hard</option>
+          <span id="difficultyLabel">Dificultat</span>
+          <select id="difficulty" aria-label="Tria la dificultat del Sudoku">
+            <option value="easy">Fàcil</option>
+            <option value="medium">Mitjà</option>
+            <option value="hard">Difícil</option>
+            <option value="harder">Més difícil</option>
+            <option value="hardest">MÀXIM</option>
           </select>
         </label>
-        <button class="button button-primary generate-button" type="submit">GENERATE</button>
+        <button class="button button-primary generate-button" id="setupGenerateButton" type="submit">GENERA</button>
       </form>
     </main>
   </div>
 
   <div class="game-shell" id="gameScreen" hidden>
     <header class="topbar">
-      <a class="home-link" href="../../index.html" aria-label="Back to all games">← <span>Games</span></a>
+      <a class="home-link" id="gameHomeLink" href="../../index.html" aria-label="Torna als jocs">← <span id="gameHomeLabel">Jocs</span></a>
       <div class="title-group">
-        <span class="eyebrow" id="modeBadge"></span>
+        <span class="eyebrow" id="modeBadge">SUDOKU</span>
         <h1>Sudoku</h1>
       </div>
       <div class="new-game-controls">
-        <button class="button" id="settingsButton" type="button">Setup</button>
-        <button class="button button-primary" id="generateButton" type="button">New puzzle</button>
+        <button class="button" id="settingsButton" type="button">Opcions</button>
+        <button class="button button-primary" id="generateButton" type="button">Nou trencaclosques</button>
       </div>
     </header>
 
     <main class="game-layout">
-      <section class="board-panel" aria-label="Sudoku puzzle">
-        <div class="board" id="sudokuBoard" role="grid" aria-label="Sudoku board"></div>
+      <section class="board-panel" id="boardPanel" aria-label="Trencaclosques de Sudoku">
+        <div class="board" id="sudokuBoard" role="grid" aria-label="Tauler de Sudoku"></div>
       </section>
 
-      <aside class="play-panel" aria-label="Sudoku controls">
+      <aside class="play-panel" id="playPanel" aria-label="Controls del Sudoku">
         <div class="instructions">
-          <h2 id="puzzleTitle">Ready to play?</h2>
-          <p>Fill each row, column, and 3 × 3 square with the numbers 1 through 9.</p>
+          <h2 id="puzzleTitle">A punt per jugar?</h2>
+          <p id="instructionsText">Completa cada fila, columna i quadrat de 3 × 3 amb els números de l'1 al 9.</p>
         </div>
 
-        <div class="number-pad" id="numberPad" aria-label="Choose a number">
-          <button class="number-button" type="button" data-number="1" aria-label="Enter 1" disabled>1</button>
-          <button class="number-button" type="button" data-number="2" aria-label="Enter 2" disabled>2</button>
-          <button class="number-button" type="button" data-number="3" aria-label="Enter 3" disabled>3</button>
-          <button class="number-button" type="button" data-number="4" aria-label="Enter 4" disabled>4</button>
-          <button class="number-button" type="button" data-number="5" aria-label="Enter 5" disabled>5</button>
-          <button class="number-button" type="button" data-number="6" aria-label="Enter 6" disabled>6</button>
-          <button class="number-button" type="button" data-number="7" aria-label="Enter 7" disabled>7</button>
-          <button class="number-button" type="button" data-number="8" aria-label="Enter 8" disabled>8</button>
-          <button class="number-button" type="button" data-number="9" aria-label="Enter 9" disabled>9</button>
+        <div class="number-pad" id="numberPad" aria-label="Tria un número">
+          <button class="number-button" type="button" data-number="1" aria-label="Introdueix el número 1" disabled>1</button>
+          <button class="number-button" type="button" data-number="2" aria-label="Introdueix el número 2" disabled>2</button>
+          <button class="number-button" type="button" data-number="3" aria-label="Introdueix el número 3" disabled>3</button>
+          <button class="number-button" type="button" data-number="4" aria-label="Introdueix el número 4" disabled>4</button>
+          <button class="number-button" type="button" data-number="5" aria-label="Introdueix el número 5" disabled>5</button>
+          <button class="number-button" type="button" data-number="6" aria-label="Introdueix el número 6" disabled>6</button>
+          <button class="number-button" type="button" data-number="7" aria-label="Introdueix el número 7" disabled>7</button>
+          <button class="number-button" type="button" data-number="8" aria-label="Introdueix el número 8" disabled>8</button>
+          <button class="number-button" type="button" data-number="9" aria-label="Introdueix el número 9" disabled>9</button>
         </div>
 
-        <button class="button erase-button" id="eraseButton" type="button" disabled>Erase selected</button>
-        <div class="status" id="status" role="status" aria-live="polite">Generate a puzzle to begin.</div>
-        <p class="keyboard-hint">Tip: click a square and use the number keys.</p>
+        <div class="entry-tools">
+          <button class="button" id="draftModeButton" type="button" aria-label="Activa o desactiva el mode d'esborrany" aria-pressed="false" disabled>Esborrany: Desactivat</button>
+          <button class="button erase-button" id="eraseButton" type="button" disabled>Esborra la casella</button>
+        </div>
+        <div class="status" id="status" role="status" aria-live="polite">Genera un trencaclosques per començar.</div>
+        <p class="keyboard-hint" id="keyboardHint">Consell: selecciona una casella i fes servir les tecles numèriques.</p>
       </aside>
     </main>
   </div>

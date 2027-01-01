@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="en">
+<html lang="ca">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f4fb">
-  <title>Little Game Shelf</title>
+  <title>El racó dels jocs</title>
   <style>
     :root {
       color-scheme: light;
@@ -16,14 +16,19 @@
     * { box-sizing: border-box; }
 
     body {
-      min-height: 100vh;
+      height: 100vh;
+      height: 100dvh;
       margin: 0;
       display: grid;
-      place-items: center;
-      padding: 24px;
+      grid-template-rows: auto minmax(0, 1fr);
+      padding: 4px clamp(8px, 2vw, 24px);
     }
 
-    main { width: min(100%, 760px); }
+    .language-bar { display: flex; justify-content: flex-end; align-items: center; gap: 8px; font-size: 0.75rem; }
+    .language-bar label { display: flex; align-items: center; gap: 5px; font-weight: 700; }
+    .language-bar select { padding: 3px; border: 1px solid #dedbea; border-radius: 7px; background: #fff; font: inherit; }
+    #languageNotice { color: #a12622; font-size: 0.7rem; }
+    main { width: min(100%, 760px); min-height: 0; align-self: center; justify-self: center; }
     h1 { margin: 0 0 8px; font-size: clamp(2rem, 7vw, 3.5rem); letter-spacing: -0.05em; }
     .intro { margin: 0 0 28px; color: #66647b; }
     .games { display: grid; gap: 14px; }
@@ -52,28 +57,92 @@
     .game-link strong { display: block; margin-bottom: 4px; font-size: 1.15rem; }
     .game-link span { color: #66647b; }
     .arrow { color: #6455cb !important; font-size: 1.6rem; }
+    @media (max-height: 500px) {
+      h1 { font-size: 1.5rem; }
+      .intro { margin-bottom: 8px; }
+      .games { gap: 6px; }
+      .game-link { padding: 8px 12px; border-radius: 12px; }
+      .game-link strong { font-size: 1rem; }
+      .game-link span { font-size: 0.8rem; }
+    }
   </style>
 </head>
 <body>
+  <div class="language-bar">
+    <span id="languageNotice" role="status" hidden></span>
+    <label><span id="languageLabel">Idioma</span>
+      <select id="language" aria-label="Tria l'idioma de la interfície">
+        <option value="ca">Català</option>
+        <option value="en">English</option>
+      </select>
+    </label>
+  </div>
   <main>
-    <h1>Little Game Shelf</h1>
-    <p class="intro">Pick a game and play. Everything here works offline.</p>
-    <nav class="games" aria-label="Games">
+    <h1 id="heading">El racó dels jocs</h1>
+    <p class="intro" id="intro">Tria un joc i comença a jugar. Tot funciona sense connexió.</p>
+    <nav class="games" id="games" aria-label="Jocs">
       <a class="game-link" href="games/tile-transform/index.html">
         <span>
-          <strong>Tile Transform</strong>
-          <span>Explore 200 puzzles with per-tile color mixing and saved progress.</span>
+          <strong id="tileTitle">Transforma les fitxes</strong>
+          <span id="tileDescription">Explora 200 reptes amb barreges de colors i progrés desat.</span>
         </span>
         <span class="arrow" aria-hidden="true">→</span>
       </a>
       <a class="game-link" href="games/sudoku/index.html">
         <span>
           <strong>Sudoku</strong>
-          <span>Choose Traditional or Sudoku Fast, then play easy, medium, or hard puzzles.</span>
+          <span id="sudokuDescription">Tria entre Sudoku tradicional o ràpid i cinc nivells de dificultat.</span>
         </span>
         <span class="arrow" aria-hidden="true">→</span>
       </a>
     </nav>
   </main>
+  <script>
+    (() => {
+      const translations = {
+        ca: { title: "El racó dels jocs", intro: "Tria un joc i comença a jugar. Tot funciona sense connexió.", games: "Jocs", tileTitle: "Transforma les fitxes", tile: "Explora 200 reptes amb barreges de colors i progrés desat.", sudoku: "Tria entre Sudoku tradicional o ràpid i cinc nivells de dificultat.", language: "Idioma", languageAria: "Tria l'idioma de la interfície", warning: "No es pot desar l'idioma en aquest dispositiu." },
+        en: { title: "Little Game Shelf", intro: "Pick a game and play. Everything here works offline.", games: "Games", tileTitle: "Tile Transform", tile: "Explore 200 puzzles with per-tile color mixing and saved progress.", sudoku: "Choose Traditional or Sudoku Fast and five difficulty levels.", language: "Language", languageAria: "Choose interface language", warning: "Language cannot be saved on this device." }
+      };
+      const selector = document.getElementById("language");
+      const notice = document.getElementById("languageNotice");
+      let storageWarning = false;
+      try {
+        const saved = localStorage.getItem("one-page-games-language");
+        let legacy = null;
+        if (saved === null) {
+          try { legacy = JSON.parse(localStorage.getItem("sudoku-settings-v1")); }
+          catch (error) { if (!(error instanceof SyntaxError)) throw error; }
+        }
+        selector.value = ["ca", "en"].includes(saved) ? saved : legacy && legacy.language === "en" ? "en" : "ca";
+      } catch (error) {
+        if (error.name !== "SecurityError" && error.name !== "QuotaExceededError") throw error;
+        storageWarning = true;
+      }
+      function render() {
+        const text = translations[selector.value];
+        document.documentElement.lang = selector.value;
+        document.title = text.title;
+        document.getElementById("heading").textContent = text.title;
+        document.getElementById("intro").textContent = text.intro;
+        document.getElementById("games").setAttribute("aria-label", text.games);
+        document.getElementById("tileTitle").textContent = text.tileTitle;
+        document.getElementById("tileDescription").textContent = text.tile;
+        document.getElementById("sudokuDescription").textContent = text.sudoku;
+        document.getElementById("languageLabel").textContent = text.language;
+        selector.setAttribute("aria-label", text.languageAria);
+        notice.textContent = text.warning;
+        notice.hidden = !storageWarning;
+      }
+      selector.addEventListener("change", () => {
+        try { localStorage.setItem("one-page-games-language", selector.value); storageWarning = false; }
+        catch (error) {
+          if (error.name !== "SecurityError" && error.name !== "QuotaExceededError") throw error;
+          storageWarning = true;
+        }
+        render();
+      });
+      render();
+    })();
+  </script>
 </body>
 </html>
