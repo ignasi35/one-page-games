@@ -21,4 +21,4 @@ node --test games/tile-transform/game.test.cjs
 node --test games/sudoku/game.test.cjs
 ```
 
-Sudoku generates unique puzzles offline with easy, medium, or hard clue targets. Choose a difficulty and generate a board to start.
+Sudoku generates unique puzzles offline with easy, medium, or hard clue targets. Choose a difficulty and generate a board to start. Entering a number changes only the selected square; there are no hints, automatic fills, or conflict highlights.

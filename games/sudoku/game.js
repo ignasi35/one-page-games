@@ -188,38 +188,7 @@
       statusElement.dataset.kind = kind;
     }
 
-    function conflictingCells() {
-      const conflicts = new Set();
-      if (!playerBoard) return conflicts;
-      for (let firstRow = 0; firstRow < SIZE; firstRow += 1) {
-        for (let firstColumn = 0; firstColumn < SIZE; firstColumn += 1) {
-          const value = playerBoard[firstRow][firstColumn];
-          if (value === null) continue;
-          for (let secondRow = firstRow; secondRow < SIZE; secondRow += 1) {
-            for (let secondColumn = 0; secondColumn < SIZE; secondColumn += 1) {
-              if (firstRow === secondRow && secondColumn <= firstColumn) continue;
-              if (playerBoard[secondRow][secondColumn] !== value) continue;
-              const sameRow = firstRow === secondRow;
-              const sameColumn = firstColumn === secondColumn;
-              const sameBox = Math.floor(firstRow / BOX_SIZE) === Math.floor(secondRow / BOX_SIZE)
-                && Math.floor(firstColumn / BOX_SIZE) === Math.floor(secondColumn / BOX_SIZE);
-              if (sameRow || sameColumn || sameBox) {
-                conflicts.add(firstRow * SIZE + firstColumn);
-                conflicts.add(secondRow * SIZE + secondColumn);
-              }
-            }
-          }
-        }
-      }
-      return conflicts;
-    }
-
     function updateBoard() {
-      const conflicts = conflictingCells();
-      const selectedValue = selectedCell && playerBoard
-        ? playerBoard[selectedCell.row][selectedCell.column]
-        : null;
-
       for (let index = 0; index < boardElement.children.length; index += 1) {
         const cell = boardElement.children[index];
         const row = Math.floor(index / SIZE);
@@ -230,13 +199,7 @@
         cell.textContent = value === null ? "" : String(value);
         cell.dataset.value = value === null ? "" : String(value);
         cell.classList.toggle("given", isGiven);
-        cell.classList.toggle("in-peer", Boolean(selectedCell
-          && (selectedCell.row === row || selectedCell.column === column
-            || (Math.floor(selectedCell.row / BOX_SIZE) === Math.floor(row / BOX_SIZE)
-              && Math.floor(selectedCell.column / BOX_SIZE) === Math.floor(column / BOX_SIZE)))));
-        cell.classList.toggle("same-value", selectedValue !== null && value === selectedValue);
         cell.classList.toggle("selected", isSelected);
-        cell.classList.toggle("conflict", conflicts.has(index));
         cell.setAttribute("aria-selected", String(isSelected));
         cell.setAttribute("aria-label", `Row ${row + 1}, column ${column + 1}, ${isGiven ? "given " : ""}${value === null ? "empty" : value}`);
       }
@@ -272,7 +235,7 @@
         puzzleTitle.textContent = "Puzzle complete!";
         setStatus("🎉 Fantastic! You solved the Sudoku.", "success");
       } else {
-        setStatus("Not quite yet. Check the highlighted conflicts and try again.", "error");
+        setStatus("The board is not solved yet. Keep working on your puzzle.", "error");
       }
       return true;
     }
