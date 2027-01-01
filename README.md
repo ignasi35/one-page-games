@@ -21,4 +21,4 @@ node --test games/tile-transform/game.test.cjs
 node --test games/sudoku/game.test.cjs
 ```
 
-Sudoku generates unique puzzles offline with easy, medium, or hard clue targets. Choose a difficulty and generate a board to start. Entering a number changes only the selected square; there are no hints, automatic fills, or conflict highlights.
+Sudoku starts with a full-screen setup form for Traditional or Sudoku Fast and easy, medium, or hard difficulty. The form remembers the last choices in local storage. Both styles generate unique puzzles offline. Traditional has no visual hints; Sudoku Fast highlights matching numbers, related cells, and conflicts as you play. Neither style fills other squares automatically.

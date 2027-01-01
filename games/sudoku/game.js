@@ -9,11 +9,63 @@
   const SIZE = 9;
   const BOX_SIZE = 3;
   const DIGITS = Object.freeze([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  const SETTINGS_STORAGE_KEY = "sudoku-settings-v1";
+  const MODES = Object.freeze({ traditional: true, fast: true });
   const DIFFICULTIES = Object.freeze({
     easy: Object.freeze({ label: "Easy", targetClues: 42 }),
     medium: Object.freeze({ label: "Medium", targetClues: 35 }),
     hard: Object.freeze({ label: "Hard", targetClues: 29 })
   });
+
+  function parsePreferences(serialized) {
+    const defaults = { mode: "traditional", difficulty: "easy", warning: "" };
+    if (serialized === null) return defaults;
+
+    let preferences;
+    try {
+      preferences = JSON.parse(serialized);
+    } catch (error) {
+      if (error instanceof SyntaxError) {
+        return { ...defaults, warning: "Saved Sudoku choices could not be read." };
+      }
+      throw error;
+    }
+
+    if (!preferences || !Object.hasOwn(MODES, preferences.mode)
+        || !Object.hasOwn(DIFFICULTIES, preferences.difficulty)) {
+      return { ...defaults, warning: "Saved Sudoku choices were invalid." };
+    }
+    return { mode: preferences.mode, difficulty: preferences.difficulty, warning: "" };
+  }
+
+  function isStorageError(error) {
+    return error && (error.name === "SecurityError" || error.name === "QuotaExceededError");
+  }
+
+  function readPreferences() {
+    try {
+      return parsePreferences(window.localStorage.getItem(SETTINGS_STORAGE_KEY));
+    } catch (error) {
+      if (isStorageError(error)) {
+        return {
+          mode: "traditional",
+          difficulty: "easy",
+          warning: "Saved Sudoku choices are unavailable in this browser."
+        };
+      }
+      throw error;
+    }
+  }
+
+  function writePreferences(mode, difficulty) {
+    try {
+      window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({ mode, difficulty }));
+      return "";
+    } catch (error) {
+      if (!isStorageError(error)) throw error;
+      return "Your choices will not be remembered on this device.";
+    }
+  }
 
   function shuffle(items, random) {
     const result = [...items];
@@ -171,9 +223,17 @@
   }
 
   function start() {
+    const setupScreen = document.getElementById("setupScreen");
+    const gameScreen = document.getElementById("gameScreen");
+    const setupForm = document.getElementById("setupForm");
+    const gameModeElement = document.getElementById("gameMode");
     const boardElement = document.getElementById("sudokuBoard");
     const difficultyElement = document.getElementById("difficulty");
     const generateButton = document.getElementById("generateButton");
+    const settingsButton = document.getElementById("settingsButton");
+    const modeBadge = document.getElementById("modeBadge");
+    const modeDescription = document.getElementById("modeDescription");
+    const settingsNotice = document.getElementById("settingsNotice");
     const numberPad = document.getElementById("numberPad");
     const eraseButton = document.getElementById("eraseButton");
     const statusElement = document.getElementById("status");
@@ -182,13 +242,57 @@
     let solution = null;
     let playerBoard = null;
     let selectedCell = null;
+    let activeMode = "traditional";
 
     function setStatus(message, kind = "") {
       statusElement.textContent = message;
       statusElement.dataset.kind = kind;
     }
 
+    function updateModeDescription() {
+      modeDescription.textContent = gameModeElement.value === "fast"
+        ? "Fast mode highlights matching numbers, related cells, and conflicts as you play."
+        : "Traditional play, without visual hints or conflict highlights.";
+    }
+
+    function saveFormPreferences() {
+      const warning = writePreferences(gameModeElement.value, difficultyElement.value);
+      settingsNotice.textContent = warning;
+      settingsNotice.hidden = !warning;
+    }
+
+    function conflictingCells() {
+      const conflicts = new Set();
+      if (!playerBoard) return conflicts;
+      for (let firstRow = 0; firstRow < SIZE; firstRow += 1) {
+        for (let firstColumn = 0; firstColumn < SIZE; firstColumn += 1) {
+          const value = playerBoard[firstRow][firstColumn];
+          if (value === null) continue;
+          for (let secondRow = firstRow; secondRow < SIZE; secondRow += 1) {
+            for (let secondColumn = 0; secondColumn < SIZE; secondColumn += 1) {
+              if (firstRow === secondRow && secondColumn <= firstColumn) continue;
+              if (playerBoard[secondRow][secondColumn] !== value) continue;
+              const sameRow = firstRow === secondRow;
+              const sameColumn = firstColumn === secondColumn;
+              const sameBox = Math.floor(firstRow / BOX_SIZE) === Math.floor(secondRow / BOX_SIZE)
+                && Math.floor(firstColumn / BOX_SIZE) === Math.floor(secondColumn / BOX_SIZE);
+              if (sameRow || sameColumn || sameBox) {
+                conflicts.add(firstRow * SIZE + firstColumn);
+                conflicts.add(secondRow * SIZE + secondColumn);
+              }
+            }
+          }
+        }
+      }
+      return conflicts;
+    }
+
     function updateBoard() {
+      const assisted = activeMode === "fast";
+      const conflicts = assisted ? conflictingCells() : new Set();
+      const selectedValue = assisted && selectedCell
+        ? playerBoard[selectedCell.row][selectedCell.column]
+        : null;
       for (let index = 0; index < boardElement.children.length; index += 1) {
         const cell = boardElement.children[index];
         const row = Math.floor(index / SIZE);
@@ -199,7 +303,13 @@
         cell.textContent = value === null ? "" : String(value);
         cell.dataset.value = value === null ? "" : String(value);
         cell.classList.toggle("given", isGiven);
+        cell.classList.toggle("in-peer", assisted && Boolean(selectedCell
+          && (selectedCell.row === row || selectedCell.column === column
+            || (Math.floor(selectedCell.row / BOX_SIZE) === Math.floor(row / BOX_SIZE)
+              && Math.floor(selectedCell.column / BOX_SIZE) === Math.floor(column / BOX_SIZE)))));
+        cell.classList.toggle("same-value", assisted && selectedValue !== null && value === selectedValue);
         cell.classList.toggle("selected", isSelected);
+        cell.classList.toggle("conflict", assisted && conflicts.has(index));
         cell.setAttribute("aria-selected", String(isSelected));
         cell.setAttribute("aria-label", `Row ${row + 1}, column ${column + 1}, ${isGiven ? "given " : ""}${value === null ? "empty" : value}`);
       }
@@ -235,7 +345,9 @@
         puzzleTitle.textContent = "Puzzle complete!";
         setStatus("🎉 Fantastic! You solved the Sudoku.", "success");
       } else {
-        setStatus("The board is not solved yet. Keep working on your puzzle.", "error");
+        setStatus(activeMode === "fast"
+          ? "Not solved yet. Check the highlighted conflicts and try again."
+          : "The board is not solved yet. Keep working on your puzzle.", "error");
       }
       return true;
     }
@@ -272,15 +384,21 @@
 
     function generate() {
       const difficulty = difficultyElement.value;
+      activeMode = gameModeElement.value;
+      saveFormPreferences();
       const generated = generatePuzzle(difficulty);
       puzzle = generated.puzzle.map(row => [...row]);
       solution = generated.solution;
       playerBoard = puzzle.map(row => [...row]);
       selectedCell = null;
-      puzzleTitle.textContent = `${DIFFICULTIES[difficulty].label} puzzle`;
+      const modeLabel = activeMode === "fast" ? "Sudoku Fast" : "Traditional";
+      modeBadge.textContent = `${modeLabel.toUpperCase()} · ${DIFFICULTIES[difficulty].label.toUpperCase()}`;
+      puzzleTitle.textContent = `${modeLabel} · ${DIFFICULTIES[difficulty].label}`;
       generateButton.textContent = "New puzzle";
       numberPad.querySelectorAll("[data-number]").forEach(button => { button.disabled = false; });
       eraseButton.disabled = false;
+      setupScreen.hidden = true;
+      gameScreen.hidden = false;
       renderBoard();
       setStatus(`${DIFFICULTIES[difficulty].label} puzzle ready · ${generated.clues} clues. Select a square to begin.`);
     }
@@ -301,10 +419,19 @@
     });
     eraseButton.addEventListener("click", eraseSelected);
     generateButton.addEventListener("click", generate);
-    difficultyElement.addEventListener("change", () => {
-      const label = DIFFICULTIES[difficultyElement.value].label;
-      setStatus(`${label} selected. Generate a puzzle to play at this difficulty.`);
+    setupForm.addEventListener("submit", event => {
+      event.preventDefault();
+      generate();
     });
+    settingsButton.addEventListener("click", () => {
+      gameScreen.hidden = true;
+      setupScreen.hidden = false;
+    });
+    gameModeElement.addEventListener("change", () => {
+      updateModeDescription();
+      saveFormPreferences();
+    });
+    difficultyElement.addEventListener("change", saveFormPreferences);
 
     document.addEventListener("keydown", event => {
       if (event.target.closest("input, select, textarea")) return;
@@ -324,11 +451,18 @@
       }
     });
 
+    const savedPreferences = readPreferences();
+    gameModeElement.value = savedPreferences.mode;
+    difficultyElement.value = savedPreferences.difficulty;
+    updateModeDescription();
+    settingsNotice.textContent = savedPreferences.warning;
+    settingsNotice.hidden = !savedPreferences.warning;
     renderBoard();
   }
 
   return {
     SIZE,
+    parsePreferences,
     DIFFICULTIES,
     createSolvedBoard,
     isValidBoard,

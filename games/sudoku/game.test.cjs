@@ -10,6 +10,22 @@ function seededRandom(seed) {
   };
 }
 
+test("saved setup choices are restored only when mode and difficulty are valid", () => {
+  assert.deepEqual(sudoku.parsePreferences(null), {
+    mode: "traditional",
+    difficulty: "easy",
+    warning: ""
+  });
+  assert.deepEqual(sudoku.parsePreferences(JSON.stringify({ mode: "fast", difficulty: "hard" })), {
+    mode: "fast",
+    difficulty: "hard",
+    warning: ""
+  });
+  assert.ok(sudoku.parsePreferences("{").warning);
+  assert.ok(sudoku.parsePreferences(JSON.stringify({ mode: "expert", difficulty: "hard" })).warning);
+  assert.ok(sudoku.parsePreferences(JSON.stringify({ mode: "fast", difficulty: "impossible" })).warning);
+});
+
 test("solved boards contain every digit once in each row, column, and box", () => {
   const board = sudoku.createSolvedBoard(seededRandom(12345));
   assert.equal(sudoku.isValidBoard(board), true);
