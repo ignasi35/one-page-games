@@ -799,14 +799,14 @@
         updateLevelOptions();
         updateNavigation();
         if (levelIndex === LEVELS.length - 1) {
-          setMessage(`You solved all ${LEVELS.length} levels!`, "success");
+          setMessage(`🎉 You solved all ${LEVELS.length} levels!`, "success");
         } else {
-          setMessage("Correct! Next in 2 seconds, or tap Next.", "success");
+          setMessage("✅ Correct! Next in 2s or tap Next.", "success");
         }
         persistProgress();
         if (levelIndex < LEVELS.length - 1) scheduleAutoAdvance();
       } else {
-        setMessage("Not quite. Check positions and colors.", "error");
+        setMessage("❌ Not quite. Check positions and colors.", "error");
       }
     });
 
